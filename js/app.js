@@ -55,16 +55,24 @@ function setKey(sig, mode) {
   state.path = [state.cur];
 }
 
-function sound(c, seventh, opts) {
-  const v = voicing(c.pc, chordQuality(c, seventh));
-  return AudioEngine.playVoicing(v.frets, opts);
-}
+const isPiano = () => AudioEngine.getInstrument() === 'piano';
 function soundSpec(spec, opts) { // {pc, q}
+  if (isPiano()) return AudioEngine.playChord(spec.pc, TONES[spec.q], opts);
   return AudioEngine.playVoicing(voicing(spec.pc, spec.q).frets, opts);
+}
+function sound(c, seventh, opts) {
+  return soundSpec({ pc: c.pc, q: chordQuality(c, seventh) }, opts);
+}
+
+function setInstrument(i, { preview = false } = {}) {
+  AudioEngine.setInstrument(i);
+  try { localStorage.setItem('cof-instrument', i); } catch (e) { /* ignore */ }
+  $$('#inst button, #t-inst button').forEach((b) => b.classList.toggle('on', b.dataset.inst === i));
+  if (preview) sound(byId(state.cur), state.seventh);
 }
 
 /* ------------------------------------------------------------------ wheel drawing */
-const R = [[150, 226], [102, 150], [66, 102]];
+const R = [[156, 226], [98, 156], [66, 98]];
 const pol = (r, a) => {
   const t = (a * Math.PI) / 180;
   return [r * Math.sin(t), -r * Math.cos(t)];
@@ -94,7 +102,7 @@ function drawWheel(svg, { rot, map, names, flash, pick, ans, hub }) {
       if (ans && ans.ring === ring && ans.idx === i) cls += ' pick-right';
       out += `<path class="${cls}" style="${style}" d="${sector(R[ring][0], R[ring][1], a0, a1)}" data-ring="${ring}" data-idx="${i}"/>`;
 
-      const [lx, ly] = pol((R[ring][0] + R[ring][1]) / 2, center);
+      const [lx, ly] = pol((R[ring][0] + R[ring][1]) / 2 - (ring === 1 ? 5 : 0), center);
       const label = info
         ? names[info.c.pc] + (ring === 0 ? '' : ring === 1 ? 'm' : '°')
         : [MAJ_LABEL, MIN_LABEL, DIM_LABEL][ring][i];
@@ -105,8 +113,8 @@ function drawWheel(svg, { rot, map, names, flash, pick, ans, hub }) {
         out += `<text x="${lx.toFixed(1)}" y="${(ly + (ring === 0 ? 13 : 11)).toFixed(1)}" class="pct" text-anchor="middle">${info.pct}%</text>`;
       }
       if (info && ring < 2) {
-        const [rx, ry] = pol(R[ring][1] - 9, center);
-        out += `<text x="${rx.toFixed(1)}" y="${(ry + 3).toFixed(1)}" class="rn" text-anchor="middle">${info.c.roman}</text>`;
+        const [rx, ry] = pol(R[ring][1] - (ring === 0 ? 12 : 9), center);
+        out += `<text x="${rx.toFixed(1)}" y="${(ry + (ring === 0 ? 5 : 4)).toFixed(1)}" class="rn r${ring}" text-anchor="middle">${info.c.roman}</text>`;
       }
     }
   }
@@ -231,7 +239,7 @@ function onExploreWheelClick(ring, idx) {
     return s.ring === ring && s.idx === idx;
   });
   if (hit) return goChord(hit.id);
-  if (spec.kind === 'dim') { AudioEngine.playVoicing(voicing(spec.pc, 'dim').frets); return; }
+  if (spec.kind === 'dim') { soundSpec({ pc: spec.pc, q: 'dim' }); return; }
   const mode = spec.kind === 'maj' ? 'major' : 'minor';
   setKey(mode === 'major' ? spec.pc : (spec.pc + 3) % 12, mode);
   renderExplore();
@@ -492,6 +500,16 @@ function init() {
     if (e.target.matches('input, button')) return;
     if (e.key === ' ') { e.preventDefault(); $('#btn-play').click(); }
   });
+
+  $('#inst').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (b) setInstrument(b.dataset.inst, { preview: true });
+  });
+  $('#t-inst').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (b) setInstrument(b.dataset.inst);
+  });
+  let saved = 'guitar';
+  try { saved = localStorage.getItem('cof-instrument') || 'guitar'; } catch (e) { /* ignore */ }
+  setInstrument(saved);
 
   setKey(0, 'major');
   state.rot = 0;

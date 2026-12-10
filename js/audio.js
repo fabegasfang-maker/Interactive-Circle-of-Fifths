@@ -9,6 +9,8 @@ const AudioEngine = (() => {
   let ctx = null;
   let master = null;
   let compressor = null;
+  let pianoBus = null;
+  let instrument = 'guitar';
 
   function ensure() {
     if (!ctx) {
@@ -79,6 +81,16 @@ const AudioEngine = (() => {
       const wet = ctx.createGain();
       wet.gain.value = 0.3;
       cab.connect(conv); conv.connect(rvLP); rvLP.connect(wet); wet.connect(compressor);
+      // piano bus: clean, no amp saturation / chorus
+      pianoBus = ctx.createGain();
+      pianoBus.gain.value = 1.0;
+      const pHp = bq('highpass', 38, 0.7);
+      const pLow = bq('lowshelf', 200, 0.7, 1.5);
+      const pPres = bq('peaking', 2400, 0.8, 1.5);
+      const pTop = bq('lowpass', 9000, 0.5);
+      pianoBus.connect(pHp); pHp.connect(pLow); pLow.connect(pPres); pPres.connect(pTop);
+      pTop.connect(compressor);
+      pTop.connect(conv); // piano also feeds the shared reverb
       compressor.connect(ctx.destination);
     }
     if (ctx.state === 'suspended') ctx.resume();
@@ -152,9 +164,66 @@ const AudioEngine = (() => {
     return buf;
   }
 
+  /** Piano note: inharmonic partials as damped resonators, 2 slightly detuned strings, two-stage decay. */
+  function renderPiano(midi) {
+    const sr = ctx.sampleRate;
+    const f = midiToHz(midi);
+    const sec = 5.5;
+    const total = Math.floor(sr * sec);
+    const out = new Float32Array(total);
+    const B = 0.00006 * Math.exp((midi - 21) / 17);          // inharmonicity grows toward the treble
+    const nPart = Math.max(4, Math.min(22, Math.floor(7500 / f)));
+    const T0 = Math.min(8, Math.max(1.6, 9 - (midi - 30) * 0.095));
+    const strings = [-0.0004, 0.0004];                        // ±~0.7 cent detune (slow beating)
+
+    for (const det of strings) {
+      for (let k = 1; k <= nPart; k++) {
+        const fk = f * k * Math.sqrt(1 + B * k * k) * (1 + det);
+        if (fk > sr * 0.45) break;
+        const hammer = Math.max(0.18, Math.abs(Math.sin(Math.PI * k * 0.125)));
+        const amp = Math.pow(k, -0.85) / (1 + Math.pow(fk / 3200, 2)) * hammer * 0.5;
+        const Tk = T0 / (1 + 0.28 * (k - 1));
+        const w = (2 * Math.PI * fk) / sr;
+        const c2 = 2 * Math.cos(w);
+        [[Tk * 0.22, 0.55], [Tk, 0.45]].forEach(([T, wt]) => {
+          const r = Math.exp(-1 / (T * sr));
+          const a1 = c2 * r, a2 = r * r;
+          let y1 = amp * wt * r * Math.sin(w), y2 = 0;
+          out[1] += y1;
+          for (let n = 2; n < total; n++) {
+            const y = a1 * y1 - a2 * y2;
+            out[n] += y;
+            y2 = y1; y1 = y;
+          }
+        });
+      }
+    }
+    // hammer thump: short, dull noise
+    const thump = Math.floor(sr * 0.014);
+    let lp = 0;
+    for (let n = 0; n < thump; n++) {
+      lp += 0.12 * ((Math.random() * 2 - 1) - lp);
+      out[n] += lp * 0.5 * (1 - n / thump);
+    }
+    // soft attack, normalise
+    const att = Math.floor(sr * 0.002);
+    for (let n = 0; n < att; n++) out[n] *= n / att;
+    let mx = 0;
+    for (let n = 0; n < total; n++) mx = Math.max(mx, Math.abs(out[n]));
+    const k = 0.9 / (mx || 1);
+    for (let n = 0; n < total; n++) out[n] *= k;
+    const buf = ctx.createBuffer(1, total, sr);
+    buf.copyToChannel(out, 0);
+    return buf;
+  }
+
   function stringBuffer(midi) {
-    let b = cache.get(midi);
-    if (!b || b.sampleRate !== ctx.sampleRate) { b = renderString(midi); cache.set(midi, b); }
+    const key = instrument + ':' + midi;
+    let b = cache.get(key);
+    if (!b || b.sampleRate !== ctx.sampleRate) {
+      b = instrument === 'piano' ? renderPiano(midi) : renderString(midi);
+      cache.set(key, b);
+    }
     return b;
   }
 
@@ -172,7 +241,7 @@ const AudioEngine = (() => {
     g.gain.linearRampToValueAtTime(peak * 0.5, when + dur * 0.7);   // …then a slow fade
     g.gain.linearRampToValueAtTime(0.0001, when + dur);
     src.connect(g);
-    g.connect(master);
+    g.connect(instrument === 'piano' ? pianoBus : master);
     src.start(when);
     src.stop(when + dur + 0.05);
     const rec = { g, end: when + dur };
@@ -212,12 +281,12 @@ const AudioEngine = (() => {
     return strum(midis, opts);
   }
 
-  /** Play a chord from pitch classes + tones (piano-ish close voicing, used if no fretboard shape). */
-  function playChord(rootPc, tones, opts) {
-    const base = 48 + ((rootPc + 12 - 0) % 12); // C3 .. B3
-    const midis = tones.map((t) => base + t);
-    midis.unshift(base - 12);
-    return strum(midis, opts);
+  /** Play a chord from pitch classes (piano voicing: bass note + close chord above middle C). */
+  function playChord(rootPc, tones, opts = {}) {
+    const bass = 36 + rootPc;                          // C2 .. B2
+    const up = (rootPc <= 6 ? 60 : 48) + rootPc;       // keeps the chord around C4
+    const midis = [bass, ...tones.map((t) => up + t)];
+    return strum(midis, { spread: 0.016, ...opts });
   }
 
   function ding(ok) {
@@ -240,5 +309,7 @@ const AudioEngine = (() => {
     });
   }
 
-  return { ensure, strum, playVoicing, playChord, ding, now: () => (ctx ? ctx.currentTime : 0) };
+  return { ensure, strum, playVoicing, playChord, ding,
+    setInstrument: (i) => { instrument = i === 'piano' ? 'piano' : 'guitar'; },
+    getInstrument: () => instrument, now: () => (ctx ? ctx.currentTime : 0) };
 })();
