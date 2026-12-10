@@ -239,8 +239,8 @@ function goChord(id, { play = true, pair = false } = {}) {
   renderExplore();
   if (play && state.autoplay) {
     if (pair) {
-      sound(byId(prev), { dur: 1.0 });
-      sound(byId(id), { dur: 1.7, delay: 0.85 });
+      sound(byId(prev), { dur: 2.6 });
+      sound(byId(id), { dur: 4, delay: 0.85 });
     } else sound(byId(id));
   }
 }
@@ -275,7 +275,7 @@ function randomProgression() {
   renderExplore();
   ids.forEach((x, i) => {
     setTimeout(() => flashSeg(byId(x), 'flash', 800), i * 900);
-    sound(byId(x), { dur: 1.3, delay: i * 0.9 });
+    sound(byId(x), { dur: 3, delay: i * 0.9 });
   });
 }
 
@@ -327,7 +327,7 @@ function playLeads(withAnswer = false) {
   trainer.phase = trainer.phase === 'done' ? 'done' : 'playing';
   seq.forEach((c, i) => {
     const spec = { pc: c.pc, q: chordQuality(c, state.seventh) };
-    sound(c, { dur: 1.5, delay: i * step });
+    sound(c, { dur: 3.2, delay: i * step });
     later(() => {
       trainer.playing = { c, idx: i, isAnswer: withAnswer && i === seq.length - 1 };
       renderTrainer();
@@ -360,8 +360,8 @@ function trainerGuess(ring, idx, spec) {
   AudioEngine.ding(ok);
   // let the player hear what they picked (if wrong) and then the right answer
   later(() => {
-    if (!ok) soundSpec({ pc: spec.pc, q: spec.kind }, { dur: 1.1 });
-    sound(q.answer, { dur: 1.8, delay: ok ? 0.3 : 1.0 });
+    if (!ok) soundSpec({ pc: spec.pc, q: spec.kind }, { dur: 2.6 });
+    sound(q.answer, { dur: 4.5, delay: ok ? 0.3 : 1.0 });
   }, 450);
   trainer.playing = { c: q.answer, isAnswer: true };
   renderWheel();
@@ -510,13 +510,13 @@ function init() {
     if (a === 'tonic') {
       const q = trainer.q; if (!q) return;
       const t = q.cs[0];
-      sound(t, { dur: 1.6 }); flashSeg(t);
+      sound(t, { dur: 4 }); flashSeg(t);
     }
     if (a === 'hint' && trainer.q) { trainer.hint = true; renderWheel(); renderTrainer(); }
     if (a === 'reveal' && trainer.q && trainer.phase !== 'done') {
       trainer.phase = 'done'; trainer.ok = false; trainer.total += 1; trainer.streak = 0;
       trainer.picked = null; trainer.playing = { c: trainer.q.answer, isAnswer: true };
-      sound(trainer.q.answer, { dur: 1.8 });
+      sound(trainer.q.answer, { dur: 4.5 });
       renderWheel(); renderTrainer();
     }
   });
