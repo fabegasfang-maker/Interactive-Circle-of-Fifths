@@ -31,6 +31,10 @@ js/app.js        วงล้อ + UI + trainer
 python3 -m http.server 8000   # แล้วเปิด http://localhost:8000
 ```
 
-## เผยแพร่เป็นเว็บ (GitHub Pages)
+## เผยแพร่เป็นเว็บ (GitHub Pages + GitHub Actions)
 
-Settings → Pages → Source: **Deploy from a branch** → `main` / `(root)`
+เว็บ: https://fabegasfang-maker.github.io/Interactive-Circle-of-Fifths/
+
+- ตั้งค่า: Settings → Pages → Source: **GitHub Actions**
+- workflow อยู่ที่ `.github/workflows/pages.yml` ทุกครั้งที่ push เข้า `main` จะ deploy อัตโนมัติ (สั่งเองได้ที่แท็บ Actions → Run workflow)
+- ไฟล์ที่ถูกเผยแพร่: `index.html`, `css/`, `js/`
