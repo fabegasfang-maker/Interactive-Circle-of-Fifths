@@ -165,3 +165,8 @@ footer a { color: var(--accent); }
 .t-head p { margin: 2px 0 0; font-size: .9rem; }
 .trainer .scoreboard { margin-top: 14px; }
 @media (max-width: 880px) { .trainer { padding: 0 14px; } }
+
+.site-title { max-width: 1180px; margin: 0 auto; padding: 22px 20px 0; font-size: clamp(1.2rem, 3.2vw, 1.9rem); font-weight: 700; letter-spacing: -.01em; line-height: 1.25; text-align: center; }
+.site-title .amp { color: var(--accent); }
+@media (max-width: 880px) { .site-title { padding: 18px 14px 0; } }
+.nw { white-space: nowrap; }
