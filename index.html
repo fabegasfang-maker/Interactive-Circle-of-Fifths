@@ -11,16 +11,7 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<header class="top">
-  <div>
-    <h1>Circle of Fifths <span class="accent">Next-Chord Predictor</span></h1>
-    <p class="sub">คลิกคอร์ดบนวงล้อ → ดูว่าคอร์ดไหนมักมาต่อ พร้อมฟังเสียงและดูตารางจับคอร์ดกีตาร์</p>
-  </div>
-  <nav id="tabs" class="tabs" aria-label="โหมด">
-    <button class="on" data-tab="explore">🎯 ทำนายคอร์ด</button>
-    <button data-tab="trainer">👂 Ear &amp; Guess</button>
-  </nav>
-</header>
+<h1 class="sr-only">Circle of Fifths · Next-Chord Predictor</h1>
 
 <main class="layout">
   <section class="wheel-col" aria-label="วงล้อ Circle of Fifths">
@@ -85,27 +76,69 @@
       <p class="note">เปอร์เซ็นต์เป็นค่าประมาณจากแนวโน้มทั่วไปของแต่ละสไตล์ (ไม่ใช่สถิติจากเพลงจริง) ใช้เป็นแนวทางตอนแกะหรือแต่งเพลง</p>
     </div>
 
-    <div id="trainer-panel" class="card" hidden>
-      <div class="scoreboard">
-        <div><b id="t-score">0/0</b><span>ถูก/ทั้งหมด</span></div>
-        <div><b id="t-streak">0</b><span>ติดต่อกัน</span></div>
-        <div><b id="t-best">0</b><span>สูงสุด</span></div>
-      </div>
-      <div id="trainer-body" class="trainer-body"></div>
-      <div class="row btns">
-        <button class="btn primary" data-tact="new">🎲 เริ่มข้อใหม่</button>
-        <button class="btn" data-tact="replay" disabled>🔁 ฟังซ้ำ</button>
-        <button class="btn" data-tact="tonic" disabled>🏠 ฟังคีย์ (1)</button>
-        <button class="btn ghost" data-tact="hint" disabled>💡 ใบ้</button>
-        <button class="btn ghost" data-tact="reveal" disabled>เฉลย</button>
-      </div>
-      <div class="row toggles">
-        <label><input type="checkbox" id="t-rand" checked> สุ่มคีย์ทุกข้อ</label>
-        <label><input type="checkbox" id="t-ear"> ฝึกหูล้วน (ซ่อนชื่อคอร์ดนำ)</label>
-      </div>
-    </div>
   </section>
 </main>
+
+<section class="trainer" aria-labelledby="t-title">
+  <div class="t-head">
+    <h2 id="t-title">👂 ทดสอบหู · Ear &amp; Guess</h2>
+    <p class="muted">ฟังคอร์ดนำ 2–3 คอร์ด แล้วกดเดา <b>คอร์ดจบ</b> บนวงล้อ</p>
+  </div>
+  <div class="layout">
+    <div class="wheel-col">
+      <div class="wheel-wrap">
+        <svg id="wheel2" viewBox="-240 -240 480 480" role="group" aria-label="วงล้อสำหรับกดเดาคอร์ด"></svg>
+      </div>
+    </div>
+    <div class="side">
+      <div id="trainer-panel" class="card">
+        <div class="row">
+          <div class="seg-group" id="t-mode" role="group" aria-label="โหมดคีย์">
+            <button class="on" data-mode="major">Major</button>
+            <button data-mode="minor">Minor</button>
+          </div>
+          <div class="seg-group" id="t-genre" role="group" aria-label="แนวเพลง">
+            <button class="on" data-genre="pop">Pop</button>
+            <button data-genre="rock">Rock</button>
+            <button data-genre="jazz">Jazz / City Pop</button>
+          </div>
+        </div>
+        <div class="scoreboard">
+          <div><b id="t-score">0/0</b><span>ถูก/ทั้งหมด</span></div>
+          <div><b id="t-streak">0</b><span>ติดต่อกัน</span></div>
+          <div><b id="t-best">0</b><span>สูงสุด</span></div>
+        </div>
+        <div id="trainer-body" class="trainer-body"></div>
+        <div class="row btns">
+          <button class="btn primary" data-tact="new">🎲 เริ่มข้อใหม่</button>
+          <button class="btn" data-tact="replay" disabled>🔁 ฟังซ้ำ</button>
+          <button class="btn" data-tact="tonic" disabled>🏠 ฟังคีย์ (1)</button>
+          <button class="btn ghost" data-tact="hint" disabled>💡 ใบ้</button>
+          <button class="btn ghost" data-tact="reveal" disabled>เฉลย</button>
+        </div>
+        <div class="row toggles">
+          <label><input type="checkbox" id="t-seventh"> คอร์ด 7th</label>
+          <label><input type="checkbox" id="t-rand" checked> สุ่มคีย์ทุกข้อ</label>
+          <label><input type="checkbox" id="t-ear"> ฝึกหูล้วน (ซ่อนชื่อคอร์ดนำ)</label>
+        </div>
+      </div>
+      <div class="card chord-card">
+        <div class="chord-info">
+          <div class="chord-head">
+            <h2 id="t-chord-name">Ear Trainer</h2>
+            <p id="t-chord-sub" class="muted"></p>
+            <p id="t-chord-notes" class="notes"></p>
+          </div>
+          <button id="t-btn-play" class="btn primary">▶ ฟังเฉลย</button>
+        </div>
+        <div class="fret-wrap">
+          <div id="t-fret"></div>
+          <p id="t-fret-hint" class="muted small"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
 
 <footer>
   <a href="https://github.com/fabegasfang-maker/Interactive-Circle-of-Fifths">GitHub</a> · เสียงสังเคราะห์ด้วย Web Audio API · ไม่ต้องติดตั้งอะไรเพิ่ม

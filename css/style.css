@@ -155,3 +155,13 @@ footer a { color: var(--accent); }
   .pred-row { grid-template-columns: 3.6rem 2.8rem 1fr auto; padding: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.layout:first-of-type, main.layout { padding-top: 18px; }
+.trainer { max-width: 1180px; margin: 10px auto 0; padding: 0 20px; border-top: 1px solid var(--line); }
+.trainer .layout { padding: 6px 0 24px; max-width: none; margin: 0; }
+.t-head { padding: 22px 0 4px; }
+.t-head h2 { margin: 0; font-size: 1.35rem; }
+.t-head p { margin: 2px 0 0; font-size: .9rem; }
+.trainer .scoreboard { margin-top: 14px; }
+@media (max-width: 880px) { .trainer { padding: 0 14px; } }
