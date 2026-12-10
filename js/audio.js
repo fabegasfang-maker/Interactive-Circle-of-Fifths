@@ -19,24 +19,66 @@ const AudioEngine = (() => {
       master = ctx.createGain();
       master.gain.value = 0.9;
 
-      // acoustic "body": warm low resonances + tamed top end
-      const body1 = ctx.createBiquadFilter();
-      body1.type = 'peaking'; body1.frequency.value = 105; body1.Q.value = 2.2; body1.gain.value = 4;
-      const body2 = ctx.createBiquadFilter();
-      body2.type = 'peaking'; body2.frequency.value = 215; body2.Q.value = 2; body2.gain.value = 2.5;
-      const air = ctx.createBiquadFilter();
-      air.type = 'peaking'; air.frequency.value = 2800; air.Q.value = 0.8; air.gain.value = 1.5;
-      const top = ctx.createBiquadFilter();
-      top.type = 'lowpass'; top.frequency.value = 7500; top.Q.value = 0.5;
-      master.connect(body1); body1.connect(body2); body2.connect(air); air.connect(top);
+      const bq = (type, f, q, gain) => {
+        const n = ctx.createBiquadFilter();
+        n.type = type; n.frequency.value = f;
+        if (q !== undefined) n.Q.value = q;
+        if (gain !== undefined) n.gain.value = gain;
+        return n;
+      };
 
-      // light room reverb (generated impulse response)
+      // 1) guitar body: warm low resonances (acoustic-electric pickup feel)
+      const hp = bq('highpass', 70, 0.7);
+      const body1 = bq('peaking', 110, 2.0, 3.5);
+      const body2 = bq('peaking', 230, 1.6, 2.5);
+
+      // 2) "amp": gentle tube-style preamp (soft clip, slight asymmetry = sweet even harmonics)
+      const pre = ctx.createGain();
+      pre.gain.value = 1.5;
+      const shaper = ctx.createWaveShaper();
+      const K = 2.1, BIAS = 0.12, CN = 2048;
+      const curve = new Float32Array(CN);
+      for (let i = 0; i < CN; i++) {
+        const x = (i / (CN - 1)) * 2 - 1;
+        curve[i] = (Math.tanh(K * x + BIAS) - Math.tanh(BIAS)) / Math.tanh(K);
+      }
+      shaper.curve = curve;
+      shaper.oversample = '4x';
+      const post = ctx.createGain();
+      post.gain.value = 0.9;
+
+      // 3) amp tone stack + cabinet voicing: round the lows, sweet mids, soft top
+      const lowWarm = bq('lowshelf', 180, 0.7, 3);
+      const mids = bq('peaking', 650, 0.9, 2.2);
+      const deHarsh = bq('peaking', 3200, 1.1, -3.5);
+      const topShelf = bq('highshelf', 5500, 0.7, -7);
+      const cab = bq('lowpass', 6200, 0.6);
+
+      master.connect(hp); hp.connect(body1); body1.connect(body2);
+      body2.connect(pre); pre.connect(shaper); shaper.connect(post);
+      post.connect(lowWarm); lowWarm.connect(mids); mids.connect(deHarsh);
+      deHarsh.connect(topShelf); topShelf.connect(cab);
+
+      // 4) subtle stereo chorus for shimmer
+      const dry = ctx.createGain(); dry.gain.value = 0.8;
+      cab.connect(dry); dry.connect(compressor);
+      [[0.017, 0.62, -0.7], [0.023, 0.83, 0.7]].forEach(([base, rate, pan]) => {
+        const d = ctx.createDelay(0.05); d.delayTime.value = base;
+        const lfo = ctx.createOscillator(); lfo.frequency.value = rate;
+        const depth = ctx.createGain(); depth.gain.value = 0.0022;
+        lfo.connect(depth); depth.connect(d.delayTime); lfo.start();
+        const w = ctx.createGain(); w.gain.value = 0.3;
+        const pn = ctx.createStereoPanner(); pn.pan.value = pan;
+        cab.connect(d); d.connect(w); w.connect(pn); pn.connect(compressor);
+      });
+
+      // 5) lush plate-ish reverb
       const conv = ctx.createConvolver();
-      conv.buffer = makeImpulse(1.6);
+      conv.buffer = makeImpulse(2.4);
+      const rvLP = bq('lowpass', 4200, 0.5);
       const wet = ctx.createGain();
-      wet.gain.value = 0.16;
-      top.connect(compressor);
-      top.connect(conv); conv.connect(wet); wet.connect(compressor);
+      wet.gain.value = 0.3;
+      cab.connect(conv); conv.connect(rvLP); rvLP.connect(wet); wet.connect(compressor);
       compressor.connect(ctx.destination);
     }
     if (ctx.state === 'suspended') ctx.resume();
@@ -48,7 +90,7 @@ const AudioEngine = (() => {
     const buf = ctx.createBuffer(2, len, ctx.sampleRate);
     for (let ch = 0; ch < 2; ch++) {
       const d = buf.getChannelData(ch);
-      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2) * (i < len * 0.04 ? i / (len * 0.04) : 1);
     }
     return buf;
   }
@@ -76,7 +118,7 @@ const AudioEngine = (() => {
     let lp = 0;
     for (let i = 0; i < N; i++) {
       const n = Math.random() * 2 - 1;
-      lp += 0.55 * (n - lp);
+      lp += 0.38 * (n - lp);
       exc[i] = lp;
     }
     const pick = Math.max(1, Math.floor(N * 0.14));
