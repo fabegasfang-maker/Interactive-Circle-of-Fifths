@@ -172,3 +172,9 @@ footer a { color: var(--accent); }
 .site-title .amp { color: var(--accent); }
 @media (max-width: 880px) { .site-title { padding: 18px 14px 0; } }
 .nw { white-space: nowrap; }
+
+.wheel-col { position: static; }
+.wheel-col .card { margin-top: 14px; }
+.ctl-label { font-size: .8rem; color: var(--muted); font-weight: 600; letter-spacing: .04em; margin-bottom: 8px; }
+.controls .chips { margin-top: 0; }
+.ctl-row { margin-top: 12px; }

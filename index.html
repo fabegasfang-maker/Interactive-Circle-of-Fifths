@@ -24,34 +24,34 @@
       <li style="--c:251 146 60">Dominant</li>
       <li style="--c:192 132 252">ยืมมา</li>
     </ul>
-    <p class="tip">วงนอก = เมเจอร์ · วงกลาง = ไมเนอร์ · วงใน = ดิมินิช<br>กดคอร์ดนอกคีย์เพื่อย้ายไปคีย์นั้นแล้ววงล้อจะหมุนให้</p>
-  </section>
-
-  <section class="side">
     <div class="card controls">
-      <div class="row">
+      <div class="ctl-label">คีย์</div>
+      <div id="keys" class="chips" aria-label="เลือกคีย์"></div>
+      <div class="row ctl-row">
         <div class="seg-group" id="mode" role="group" aria-label="โหมดคีย์">
           <button class="on" data-mode="major">Major</button>
           <button data-mode="minor">Minor</button>
         </div>
+        <div class="seg-group" id="inst" role="group" aria-label="เสียงที่ใช้เล่น">
+          <button class="on" data-inst="guitar">🎸 กีตาร์โปร่ง</button>
+          <button data-inst="piano">🎹 เปียโน</button>
+        </div>
+      </div>
+      <div class="row ctl-row">
         <div class="seg-group" id="genre" role="group" aria-label="แนวเพลง">
           <button class="on" data-genre="pop">Pop</button>
           <button data-genre="rock">Rock</button>
           <button data-genre="jazz">Jazz / City Pop</button>
         </div>
       </div>
-      <div class="row inst-row"><div class="seg-group" id="inst" role="group" aria-label="เสียงที่ใช้เล่น">
-          <button class="on" data-inst="guitar">🎸 กีตาร์โปร่ง</button>
-          <button data-inst="piano">🎹 เปียโน</button>
-        </div>
-      </div>
-      <div id="keys" class="chips" aria-label="เลือกคีย์"></div>
       <div class="row toggles">
         <label><input type="checkbox" id="seventh"> คอร์ด 7th</label>
         <label><input type="checkbox" id="autoplay" checked> เล่นเสียงเมื่อคลิก</label>
       </div>
     </div>
+  </section>
 
+  <section class="side">
     <div class="card chord-card">
       <div class="chord-info">
         <div class="chord-head">
